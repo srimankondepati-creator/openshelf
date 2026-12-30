@@ -39,8 +39,8 @@
       .replace(/['\u2019]/g, "");
   }
 
-  function readUrl(book) {
-    return book.externalReadUrl || book.readFileUrl || book.sourceUrl || "#";
+  function readerUrl(book) {
+    return "reader.html?id=" + encodeURIComponent(bookId(book));
   }
 
   function listenUrl(book) {
@@ -104,7 +104,7 @@
       '<p class="description">' + esc(book.description) + "</p>" + note +
       '<p class="rights">' + esc(rights) + "</p>" +
       '<div class="card-actions">' +
-      '<a class="read-button" href="' + esc(readUrl(book)) + '" target="_blank" rel="noopener">Read book</a>' +
+      '<a class="read-button" href="' + esc(readerUrl(book)) + '">Read book</a>' +
       saveButton(book) +
       "</div>" +
       '<button class="details-button" type="button" data-details-id="' + esc(bookId(book)) + '">Book details' +
@@ -214,7 +214,7 @@
       fact("Edition", book.editionNote) +
       "</dl>" +
       '<div class="dialog-actions">' +
-      '<a class="button navy" href="' + esc(readUrl(book)) + '" target="_blank" rel="noopener">Read book</a>' +
+      '<a class="button navy" href="' + esc(readerUrl(book)) + '">Read book</a>' +
       (listen ? '<a class="button secondary" href="' + esc(listen) + '" target="_blank" rel="noopener">Listen</a>' : "") +
       (book.sourceUrl ? '<a class="button secondary" href="' + esc(book.sourceUrl) + '" target="_blank" rel="noopener">View source</a>' : "") +
       '<button class="button secondary" type="button" data-dialog-save="' + esc(bookId(book)) +
@@ -241,7 +241,8 @@
   var catalogState = {
     scope: [],
     genre: "All",
-    savedOnly: false
+    savedOnly: false,
+    limit: 60
   };
 
   function setupCatalog() {
@@ -271,12 +272,13 @@
 
     [search, age, sort].forEach(function (control) {
       if (!control) return;
-      control.addEventListener(control === search ? "input" : "change", renderCatalog);
+      control.addEventListener(control === search ? "input" : "change", function () { catalogState.limit = 60; renderCatalog(); });
     });
 
     if (savedToggle) {
       savedToggle.addEventListener("click", function () {
         catalogState.savedOnly = !catalogState.savedOnly;
+        catalogState.limit = 60;
         savedToggle.setAttribute("aria-pressed", String(catalogState.savedOnly));
         renderCatalog();
       });
@@ -290,6 +292,7 @@
         if (sort) sort.value = "featured";
         catalogState.genre = "All";
         catalogState.savedOnly = false;
+        catalogState.limit = 60;
         if (savedToggle) savedToggle.setAttribute("aria-pressed", "false");
         buildGenreChips();
         renderCatalog();
@@ -318,6 +321,7 @@
     holder.querySelectorAll("[data-genre]").forEach(function (button) {
       button.addEventListener("click", function () {
         catalogState.genre = button.getAttribute("data-genre");
+        catalogState.limit = 60;
         buildGenreChips();
         renderCatalog();
       });
@@ -388,7 +392,21 @@
       return;
     }
 
-    grid.innerHTML = list.map(card).join("");
+    var shown = list.slice(0, catalogState.limit);
+    grid.innerHTML = shown.map(card).join("") +
+      (list.length > shown.length
+        ? '<div class="empty" style="grid-column:1/-1"><p>Showing ' + shown.length + " of " + list.length +
+          ' matching books.</p><button class="button" type="button" id="show-more">Show more books</button></div>'
+        : "");
+    var more = document.querySelector("#show-more");
+    if (more) {
+      more.addEventListener("click", function () {
+        catalogState.limit += 60;
+        renderCatalog();
+        var next = document.querySelector("#show-more");
+        if (next) next.focus();
+      });
+    }
   }
 
 

@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Read | OpenShelf</title>
+<meta name="description" content="Read a legally free OpenShelf book with text size and theme controls.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0e7569">
+<noscript><style>.reader-tools,.progress-box{display:none}</style></noscript>
+<style>
+:root{
+  --cream:#f7efdd;--paper:#fffdf7;--ink:#183044;--muted:#5d6b74;--navy:#102f49;
+  --teal:#0e7569;--teal-dark:#09584f;--gold:#c69a45;--line:#e3d7bd;
+  --serif:Georgia,"Times New Roman",serif;
+  --sans:Inter,ui-sans-system,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --bg:var(--cream);--surface:var(--paper);--text:var(--ink);--soft:#405463;--chip:#edf3ef;
+}
+body[data-theme="sepia"]{--bg:#f3e5c8;--surface:#fbf0d7;--text:#43331d;--soft:#6b5636;--muted:#7a6547;--line:#ddc69a;--chip:#efe0bd}
+body[data-theme="dark"]{--bg:#101820;--surface:#18232e;--text:#e8eef2;--soft:#c3d0da;--muted:#9fb0bd;--line:#2c3d4c;--chip:#223140;--navy:#dbe7ee}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.6;-webkit-font-smoothing:antialiased;transition:background .2s,color .2s}
+a{color:var(--teal-dark);text-underline-offset:3px}
+body[data-theme="dark"] a{color:#7fd1c4}
+button,input,select{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid rgba(14,117,105,.55);outline-offset:2px;border-radius:8px}
+.skip-link{position:absolute;left:16px;top:-60px;z-index:100;background:#102f49;color:#fff;padding:10px 16px;border-radius:0 0 12px 12px;transition:top .2s}
+.skip-link:focus{top:0;color:#fff}
+.wrap{max-width:1100px;margin:auto;padding:0 20px}
+
+/* Sticky reader toolbar */
+.reader-bar{position:sticky;top:0;z-index:50;background:var(--surface);border-bottom:1px solid var(--line);box-shadow:0 6px 24px rgba(16,47,73,.08)}
+.reader-bar-inner{max-width:1100px;margin:auto;padding:10px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.brand{display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--text);font-family:var(--serif);font-weight:700;font-size:1.15rem;margin-right:2px}
+.brand img{width:34px;height:34px}
+.tool{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:9px 15px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--text);font-weight:750;text-decoration:none;font-size:.95rem}
+.tool:hover{border-color:var(--gold)}
+.tool.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+.tool.primary:hover{background:var(--teal-dark)}
+.tool[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:#102f49}
+.tool-group{display:inline-flex;align-items:center;gap:4px}
+.tool-group .tool{padding:9px 13px}
+.font-size-label{font-size:.85rem;font-weight:800;color:var(--muted);min-width:44px;text-align:center}
+select.tool{appearance:none;-webkit-appearance:none;padding-right:30px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 18px) 55%,calc(100% - 12px) 55%;background-size:6px 6px;background-repeat:no-repeat}
+.bar-spacer{flex:1}
+
+/* Book header */
+.book-head{display:flex;gap:22px;align-items:flex-start;padding:28px 0 20px}
+.book-head img.cover{width:118px;aspect-ratio:2/3;object-fit:cover;border-radius:8px 14px 14px 8px;border:1px solid var(--line);box-shadow:0 14px 28px rgba(16,47,73,.2);background:#e9dfc9;flex:none}
+.eyebrow{margin:0 0 6px;color:var(--teal);font-size:.76rem;font-weight:850;letter-spacing:.14em;text-transform:uppercase}
+body[data-theme="dark"] .eyebrow{color:#7fd1c4}
+h1{font-family:var(--serif);font-size:clamp(1.7rem,4.5vw,2.6rem);line-height:1.12;letter-spacing:-.02em;margin:0 0 6px;color:var(--text)}
+.author{margin:0 0 10px;color:var(--soft);font-size:1.02rem}
+.meta{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 12px;padding:0;list-style:none}
+.meta li{background:var(--chip);color:var(--teal-dark);border-radius:999px;padding:4px 11px;font-size:.78rem;font-weight:800}
+body[data-theme="dark"] .meta li{color:#a8ddd3}
+.description{margin:0;color:var(--soft);max-width:720px}
+.content-note{font-size:.9rem;color:#76551d;background:#fff4d6;border:1px solid #ecd28d;border-radius:12px;padding:10px 13px;margin:14px 0 0;max-width:720px}
+body[data-theme="dark"] .content-note{background:#2e2a18;color:#ecd28d;border-color:#5c5228}
+.rights{font-size:.85rem;color:var(--muted);margin:12px 0 0}
+
+/* Progress note */
+.progress-box{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin:0 0 20px}
+.progress-box h2{font-family:var(--serif);font-size:1.1rem;margin:0 0 4px}
+.progress-box p{margin:0 0 12px;color:var(--muted);font-size:.92rem}
+.progress-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.progress-row input[type="text"]{flex:1 1 240px;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:10px 13px;background:var(--bg);color:var(--text)}
+.progress-row input[type="range"]{flex:1 1 160px;min-height:44px;accent-color:var(--teal)}
+.progress-pct{font-weight:850;min-width:52px;text-align:center}
+.progress-saved{font-size:.88rem;color:var(--muted)}
+.progress-saved strong{color:var(--text)}
+
+/* Reading frame */
+.frame-shell{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 18px 45px rgba(16,47,73,.12);margin-bottom:14px}
+.frame-viewport{position:relative;height:min(82dvh,1100px);min-height:480px;overflow:hidden;background:#fff}
+body[data-theme="sepia"] .frame-viewport{background:#fbf0d7}
+body[data-theme="dark"] .frame-viewport{background:#111}
+#book-frame{position:absolute;top:0;left:0;border:0;background:#fff;transform-origin:0 0}
+body[data-theme="sepia"] #book-frame{filter:sepia(.38) contrast(.96) brightness(.99)}
+body[data-theme="dark"] #book-frame{filter:invert(.92) hue-rotate(180deg) contrast(.94)}
+.frame-status{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:28px;background:var(--surface);z-index:2}
+.frame-status[hidden]{display:none}
+.frame-status h2{font-family:var(--serif);margin:0 0 8px;font-size:1.5rem}
+.frame-status p{margin:0 auto 18px;color:var(--muted);max-width:480px}
+.big-open{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:15px 30px;border-radius:999px;background:var(--teal);color:#fff!important;font-weight:850;font-size:1.05rem;text-decoration:none;box-shadow:0 10px 22px rgba(14,117,105,.25)}
+.big-open:hover{background:var(--teal-dark)}
+.spinner{width:38px;height:38px;margin:0 auto 16px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--teal);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spinner{animation:none}html{scroll-behavior:auto}}
+.frame-help{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:0 0 34px;color:var(--muted);font-size:.92rem}
+.frame-help .links{display:flex;flex-wrap:wrap;gap:8px}
+.state{padding:64px 0 80px;text-align:center}
+.state h1{margin-bottom:10px}
+.state p{color:var(--muted);max-width:520px;margin:0 auto 22px}
+footer{border-top:1px solid var(--line);padding:22px 0 34px;color:var(--muted);font-size:.9rem}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,16px);background:#102f49;color:#fff;border-radius:999px;padding:11px 19px;font-weight:750;opacity:0;pointer-events:none;transition:.22s;z-index:90;max-width:calc(100vw - 32px);text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+[hidden]{display:none!important}
+
+@media (max-width:640px){
+  .wrap,.reader-bar-inner{padding-left:14px;padding-right:14px}
+  .brand span{display:none}
+  .tool{padding:9px 12px;font-size:.9rem}
+  .book-head{flex-direction:column;gap:16px;padding-top:20px}
+  .book-head img.cover{width:96px}
+  .frame-viewport{height:78dvh;min-height:420px}
+  .frame-shell{border-radius:14px}
+  .progress-row input[type="text"]{flex-basis:100%}
+}
+</style>
+</head>
+<body data-theme="light">
+<a class="skip-link" href="#main">Skip to book</a>
+
+<header class="reader-bar">
+  <div class="reader-bar-inner">
+    <a class="brand" href="index.html" aria-label="OpenShelf home"><img src="logo.svg" alt=""><span>OpenShelf</span></a>
+    <button class="tool" type="button" id="back-button">← Back</button>
+    <button class="tool" type="button" id="save-button" aria-pressed="false" hidden>☆ Save</button>
+    <span class="bar-spacer"></span>
+    <div class="tool-group reader-tools" role="group" aria-label="Text size">
+      <button class="tool" type="button" id="font-down" aria-label="Make text smaller">A−</button>
+      <span class="font-size-label" id="font-size-label" aria-live="polite">100%</span>
+      <button class="tool" type="button" id="font-up" aria-label="Make text bigger">A+</button>
+    </div>
+    <label class="reader-tools"><span hidden>Reading theme</span>
+      <select class="tool" id="theme-select" aria-label="Reading theme">
+        <option value="light">Light</option>
+        <option value="sepia">Sepia</option>
+        <option value="dark">Dark</option>
+      </select>
+    </label>
+    <a class="tool primary" id="open-original" href="catalog.html" target="_blank" rel="noopener" hidden>Open book ↗</a>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <div class="state" id="state-box" role="status">
+    <div class="spinner" aria-hidden="true"></div>
+    <h1>Opening your book…</h1>
+    <p>Loading the OpenShelf catalog.</p>
+  </div>
+
+  <article id="reader" hidden>
+    <div class="book-head">
+      <img class="cover" id="book-cover" alt="" hidden>
+      <div>
+        <p class="eyebrow" id="book-eyebrow">OpenShelf Reader</p>
+        <h1 id="book-title"></h1>
+        <p class="author" id="book-author"></p>
+        <ul class="meta" id="book-meta"></ul>
+        <p class="description" id="book-description"></p>
+        <p class="content-note" id="book-note" hidden></p>
+        <p class="rights" id="book-rights"></p>
+      </div>
+    </div>
+
+    <section class="progress-box" aria-labelledby="progress-heading">
+      <h2 id="progress-heading">Your place in this book</h2>
+      <p>OpenShelf cannot see inside the book page, so mark your place here. It is saved only in this browser, no account needed.</p>
+      <div class="progress-row">
+        <input type="text" id="progress-note" maxlength="140" placeholder="Chapter or page, like Chapter 4 or page 62" aria-label="Chapter or page where you stopped">
+        <input type="range" id="progress-range" min="0" max="100" step="5" value="0" aria-label="How far through the book, in percent">
+        <span class="progress-pct" id="progress-pct">0%</span>
+        <button class="tool" type="button" id="progress-save">Save place</button>
+        <button class="tool" type="button" id="progress-clear">Clear</button>
+      </div>
+      <p class="progress-saved" id="progress-saved" aria-live="polite"></p>
+    </section>
+
+    <div class="frame-shell">
+      <div class="frame-viewport" id="frame-viewport">
+        <iframe id="book-frame" title="Book text" loading="eager"
+          sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+          referrerpolicy="no-referrer-when-downgrade" hidden></iframe>
+        <div class="frame-status" id="frame-status">
+          <div>
+            <div class="spinner" id="frame-spinner" aria-hidden="true"></div>
+            <h2 id="frame-status-title">Loading the book…</h2>
+            <p id="frame-status-text">The book text loads here from its free source. Give it a few seconds on slow connections.</p>
+            <a class="big-open" id="frame-open" href="catalog.html" target="_blank" rel="noopener">Open the book ↗</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="frame-help">
+      <span id="frame-help-text">Page blank or hard to read? Some sources block reading inside other sites.</span>
+      <span class="links">
+        <a class="tool" id="help-open" href="catalog.html" target="_blank" rel="noopener">Open book in new tab ↗</a>
+        <a class="tool" id="source-link" href="catalog.html" target="_blank" rel="noopener" hidden>View source page ↗</a>
+        <a class="tool" id="listen-link" href="#" target="_blank" rel="noopener" hidden>Listen ↗</a>
+      </span>
+    </div>
+  </article>
+</main>
+
+<footer><div class="wrap">OpenShelf is a student founded digital library in Ashburn, Virginia. Online only, no physical book donations, not a registered nonprofit. <a href="catalog.html">Back to catalog</a></div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<noscript><div class="wrap"><p><strong>JavaScript is off.</strong> The reader needs JavaScript to find your book. <a href="catalog.html">Open the catalog</a> to browse instead.</p></div></noscript>
+
+<script>
+(function () {
+  "use strict";
+
+  var SAVED_KEY = "openshelfSavedBooks";
+  var PREFS_KEY = "openshelfReaderPrefs";
+  var PROGRESS_KEY = "openshelfReaderProgress";
+  var FONT_STEPS = [0.85, 1, 1.15, 1.3, 1.5, 1.75, 2];
+  // Sources whose read page is a landing page or blocks embedding:
+  // show the big open button instead of a blank frame.
+  var NO_EMBED_HOSTS = ["bookdash.org"];
+
+  function $(id) { return document.getElementById(id); }
+  function esc(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function readJson(key, fallback) {
+    try {
+      var value = JSON.parse(localStorage.getItem(key) || "null");
+      return value == null ? fallback : value;
+    } catch (e) { return fallback; }
+  }
+  function writeJson(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+    catch (e) { return false; }
+  }
+  function bookId(book) { return String(book.id || (book.title + "|" + book.author)); }
+  function readUrl(book) { return book.externalReadUrl || book.readFileUrl || book.sourceUrl || ""; }
+  function canEmbed(url) {
+    if (!url) return false;
+    try {
+      var parsed = new URL(url, window.location.href);
+      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;
+      return NO_EMBED_HOSTS.indexOf(parsed.hostname.replace(/^www\./, "")) === -1;
+    } catch (e) { return false; }
+  }
+
+  var toastTimer = null;
+  function toast(message) {
+    var node = $("toast");
+    node.textContent = message;
+    node.classList.add("show");
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(function () { node.classList.remove("show"); }, 2400);
+  }
+
+  /* Preferences: theme + text size, shared across books */
+  var prefs = readJson(PREFS_KEY, {});
+  var theme = ["light", "sepia", "dark"].indexOf(prefs.theme) !== -1 ? prefs.theme : "light";
+  var fontIndex = FONT_STEPS.indexOf(prefs.fontScale);
+  if (fontIndex === -1) fontIndex = 1;
+
+  function applyPrefs() {
+    document.body.setAttribute("data-theme", theme);
+    $("theme-select").value = theme;
+    var scale = FONT_STEPS[fontIndex];
+    $("font-size-label").textContent = Math.round(scale * 100) + "%";
+    $("font-down").disabled = fontIndex === 0;
+    $("font-up").disabled = fontIndex === FONT_STEPS.length - 1;
+    sizeFrame();
+    writeJson(PREFS_KEY, { theme: theme, fontScale: scale });
+  }
+
+  /* Text size zooms the embedded page. The frame is widened by the
+     inverse of the scale so text reflows instead of cropping. */
+  function sizeFrame() {
+    var frame = $("book-frame"), viewport = $("frame-viewport");
+    if (!frame || !viewport) return;
+    var scale = FONT_STEPS[fontIndex];
+    frame.style.width = (100 / scale) + "%";
+    frame.style.height = (viewport.clientHeight / scale) + "px";
+    frame.style.transform = "scale(" + scale + ")";
+  }
+  window.addEventListener("resize", sizeFrame);
+
+  $("font-down").addEventListener("click", function () {
+    if (fontIndex > 0) { fontIndex -= 1; applyPrefs(); }
+  });
+  $("font-up").addEventListener("click", function () {
+    if (fontIndex < FONT_STEPS.length - 1) { fontIndex += 1; applyPrefs(); }
+  });
+  $("theme-select").addEventListener("change", function () {
+    theme = this.value;
+    applyPrefs();
+    toast(theme === "light" ? "Light theme." : theme === "sepia" ? "Sepia theme, easier on the eyes." : "Dark theme.");
+  });
+
+  $("back-button").addEventListener("click", function () {
+    var sameSite = false;
+    try { sameSite = !!document.referrer && new URL(document.referrer).origin === window.location.origin; }
+    catch (e) { sameSite = false; }
+    if (sameSite && window.history.length > 1) window.history.back();
+    else window.location.href = "catalog.html";
+  });
+
+  function showState(title, text, showCatalog) {
+    var box = $("state-box");
+    box.hidden = false;
+    $("reader").hidden = true;
+    box.innerHTML = "<h1>" + esc(title) + "</h1><p>" + esc(text) + "</p>" +
+      (showCatalog ? '<a class="big-open" href="catalog.html">Browse the catalog</a>' : "");
+  }
+
+  function setupSave(book) {
+    var button = $("save-button");
+    var saved = new Set(readJson(SAVED_KEY, []));
+    function render() {
+      var isSaved = saved.has(bookId(book));
+      button.hidden = false;
+      button.textContent = isSaved ? "★ Saved" : "☆ Save";
+      button.setAttribute("aria-pressed", String(isSaved));
+      button.setAttribute("aria-label", (isSaved ? "Remove " : "Save ") + book.title + (isSaved ? " from My Shelf" : " to My Shelf"));
+    }
+    button.addEventListener("click", function () {
+      saved = new Set(readJson(SAVED_KEY, []));
+      if (saved.has(bookId(book))) {
+        saved.delete(bookId(book));
+        toast("Removed from My Shelf.");
+      } else {
+        saved.add(bookId(book));
+        toast("Saved to My Shelf in this browser.");
+      }
+      if (!writeJson(SAVED_KEY, Array.from(saved))) toast("This browser could not save that book.");
+      render();
+    });
+    render();
+  }
+
+  function setupProgress(book) {
+    var all = readJson(PROGRESS_KEY, {});
+    var entry = all[bookId(book)] || {};
+    var note = $("progress-note"), range = $("progress-range"), pct = $("progress-pct"), savedLine = $("progress-saved");
+    note.value = entry.note || "";
+    range.value = Number(entry.percent) || 0;
+    pct.textContent = range.value + "%";
+
+    function renderSaved() {
+      var current = (readJson(PROGRESS_KEY, {})[bookId(book)]) || null;
+      if (!current || (!current.note && !current.percent)) {
+        savedLine.textContent = "No place saved yet for this book.";
+        return;
+      }
+      var when = current.updated ? new Date(current.updated).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "";
+      savedLine.innerHTML = "Saved place: <strong>" +
+        esc(current.note || (current.percent + "% through")) + "</strong>" +
+        (current.note && current.percent ? " · " + esc(current.percent) + "% through" : "") +
+        (when ? " · saved " + esc(when) : "");
+    }
+    range.addEventListener("input", function () { pct.textContent = range.value + "%"; });
+    $("progress-save").addEventListener("click", function () {
+      var store = readJson(PROGRESS_KEY, {});
+      store[bookId(book)] = {
+        note: note.value.trim().slice(0, 140),
+        percent: Number(range.value) || 0,
+        title: book.title,
+        updated: new Date().toISOString()
+      };
+      toast(writeJson(PROGRESS_KEY, store) ? "Place saved in this browser." : "This browser could not save your place.");
+      renderSaved();
+    });
+    $("progress-clear").addEventListener("click", function () {
+      var store = readJson(PROGRESS_KEY, {});
+      delete store[bookId(book)];
+      writeJson(PROGRESS_KEY, store);
+      note.value = ""; range.value = 0; pct.textContent = "0%";
+      toast("Saved place cleared.");
+      renderSaved();
+    });
+    renderSaved();
+  }
+
+  function setupFrame(book) {
+    var url = readUrl(book);
+    var frame = $("book-frame"), status = $("frame-status");
+    ["open-original", "frame-open", "help-open"].forEach(function (id) {
+      var link = $(id);
+      link.href = url || "catalog.html";
+      if (id === "open-original") link.hidden = !url;
+    });
+    if (book.sourceUrl && book.sourceUrl !== url) {
+      var source = $("source-link");
+      source.href = book.sourceUrl;
+      source.hidden = false;
+      source.textContent = "View source" + (book.sourceName ? " (" + book.sourceName + ")" : "") + " ↗";
+    }
+    var listen = book.externalListenUrl || book.listenFileUrl || "";
+    if (listen) {
+      var listenLink = $("listen-link");
+      listenLink.href = listen;
+      listenLink.hidden = false;
+    }
+
+    if (!url) {
+      $("frame-spinner").hidden = true;
+      $("frame-status-title").textContent = "No read link for this book yet.";
+      $("frame-status-text").textContent = "Try the source page, or pick another book from the catalog.";
+      $("frame-open").hidden = true;
+      return;
+    }
+    if (!canEmbed(url)) {
+      $("frame-spinner").hidden = true;
+      $("frame-status-title").textContent = "This book opens on its source site.";
+      $("frame-status-text").textContent = (book.sourceName || "The source") +
+        " does not let OpenShelf show the pages here, so use the big button. It is still free, and you can come back to this tab anytime.";
+      $("frame-help-text").textContent = "Your saved place and My Shelf stay on this page.";
+      return;
+    }
+
+    var loaded = false;
+    var slowTimer = window.setTimeout(function () {
+      if (loaded) return;
+      $("frame-spinner").hidden = true;
+      $("frame-status-title").textContent = "This is taking a while.";
+      $("frame-status-text").textContent = "The source may be slow, or it may block reading inside other sites. Open the book directly instead.";
+    }, 8000);
+
+    frame.addEventListener("load", function () {
+      loaded = true;
+      window.clearTimeout(slowTimer);
+      status.hidden = true;
+      frame.hidden = false;
+      sizeFrame();
+    });
+    frame.title = "Read " + book.title + " by " + book.author;
+    frame.src = url;
+    sizeFrame();
+  }
+
+  function renderBook(book) {
+    document.title = book.title + " | OpenShelf Reader";
+    $("state-box").hidden = true;
+    $("reader").hidden = false;
+
+    var cover = $("book-cover");
+    if (book.coverImageUrl) {
+      cover.src = book.coverImageUrl;
+      cover.alt = book.coverAltText || ("Cover of " + book.title);
+      cover.hidden = false;
+    }
+    $("book-eyebrow").textContent = "OpenShelf Reader" + (book.sourceName ? " · " + book.sourceName : "");
+    $("book-title").textContent = book.title;
+    $("book-author").textContent = "by " + book.author + (book.publicationYear ? " (" + book.publicationYear + ")" : "");
+    $("book-meta").innerHTML = [book.ageGroup, book.genre, book.language]
+      .filter(Boolean).map(function (item) { return "<li>" + esc(item) + "</li>"; }).join("");
+    $("book-description").textContent = book.description || "";
+    if (book.contentNote) {
+      var note = $("book-note");
+      note.textContent = book.contentNote;
+      note.hidden = false;
+    }
+    var rights = [book.rightsBasis, book.licenseName].filter(Boolean).join(" · ");
+    $("book-rights").textContent = rights ? "Rights: " + rights + ". Free to read online." : "Free to read online.";
+
+    setupSave(book);
+    setupProgress(book);
+    setupFrame(book);
+    applyPrefs();
+  }
+
+  applyPrefs();
+
+  var id = new URLSearchParams(window.location.search).get("id");
+  if (!id) {
+    showState("Pick a book first.", "This reader page needs a book. Open the catalog and tap Read book on any cover.", true);
+    return;
+  }
+
+  fetch("books.json", { cache: "no-cache" })
+    .then(function (response) {
+      if (!response.ok) throw new Error("Book list did not load.");
+      return response.json();
+    })
+    .then(function (data) {
+      var books = Array.isArray(data) ? data : [];
+      var book = books.find(function (item) { return bookId(item) === id; });
+      if (!book) {
+        showState("That book is not on the shelf.", "It may have been renamed or removed. Browse the catalog to find another book.", true);
+        return;
+      }
+      renderBook(book);
+    })
+    .catch(function () {
+      showState("The book list did not load.", "Check your connection and refresh the page.", true);
+    });
+})();
+</script>
+</body>
+</html>
