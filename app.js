@@ -391,6 +391,56 @@
     grid.innerHTML = list.map(card).join("");
   }
 
+
+  function syncCounts() {
+    var total = books.length;
+    var byAge = {}, bySource = {};
+    books.forEach(function (book) {
+      byAge[book.ageGroup] = (byAge[book.ageGroup] || 0) + 1;
+      bySource[book.sourceName] = (bySource[book.sourceName] || 0) + 1;
+    });
+    var kidsTotal = (byAge.Kids || 0) + (byAge["Middle School"] || 0) + (byAge["Young Adult"] || 0);
+    function fix(text) {
+      return text
+        .replace(/\b\d+ legally free books\b/g, total + " legally free books")
+        .replace(/\b\d+ books for young readers\b/g, kidsTotal + " books for young readers")
+        .replace(/\bA \d+ book shelf\b/g, "A " + kidsTotal + " book shelf")
+        .replace(/\bSee all \d+ books\b/g, "See all " + total + " books")
+        .replace(/\bBrowse \d+ books\b/g, "Browse " + total + " books")
+        .replace(/\bshelf has \d+ books\b/g, "shelf has " + total + " books")
+        .replace(/^(\s*)\d+ books(\s*)$/, "$1" + total + " books$2")
+        .replace(/\b\d+ Kids books\b/g, (byAge.Kids || 0) + " Kids books")
+        .replace(/\b\d+ Middle School books\b/g, (byAge["Middle School"] || 0) + " Middle School books")
+        .replace(/\b\d+ Young Adult books\b/g, (byAge["Young Adult"] || 0) + " Young Adult books")
+        .replace(/\b\d+ Adult books\b/g, (byAge.Adult || 0) + " Adult books");
+    }
+    var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    var nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(function (node) {
+      if (node.parentElement && node.parentElement.closest("#books, .book-row, dialog, script, style")) return;
+      var fixed = fix(node.nodeValue);
+      if (fixed !== node.nodeValue) node.nodeValue = fixed;
+    });
+    document.querySelectorAll(".stat").forEach(function (stat) {
+      var label = stat.querySelector("span"), value = stat.querySelector("strong");
+      if (!label || !value) return;
+      var name = label.textContent.trim();
+      if (name === "Books") value.textContent = total;
+      else if (name.slice(-6) === " Books") value.textContent = byAge[name.slice(0, -6)] || 0;
+    });
+    document.querySelectorAll(".shelf-card").forEach(function (cardEl) {
+      var head = cardEl.querySelector("h3"), count = cardEl.querySelector(".count");
+      if (head && count) count.textContent = byAge[head.textContent.trim()] || 0;
+    });
+    document.querySelectorAll(".source-card").forEach(function (cardEl) {
+      var head = cardEl.querySelector("h3"), count = cardEl.querySelector(".source-count");
+      if (head && count) count.textContent = bySource[head.textContent.trim()] || 0;
+    });
+    var meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.setAttribute("content", fix(meta.getAttribute("content") || ""));
+  }
+
   function renderShelves() {
     document.querySelectorAll("[data-shelf]").forEach(function (holder) {
       var age = holder.getAttribute("data-shelf");
@@ -478,6 +528,7 @@
       var validIds = new Set(books.map(bookId));
       saved.forEach(function(id){ if(!validIds.has(id)) saved.delete(id); });
       saveSaved();
+      syncCounts();
       renderShelves();
       setupCatalog();
       refreshSaveButtons();
