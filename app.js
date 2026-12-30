@@ -243,8 +243,8 @@
     var savedToggle = document.querySelector("#saved-toggle");
 
     if (search && params.get("q")) search.value = params.get("q");
-    if (age && params.get("age")) age.value = params.get("age");
-    if (params.get("genre")) catalogState.genre = params.get("genre");
+    if (age && params.get("age") && Array.from(age.options).some(function(o){return o.value===params.get("age");})) age.value = params.get("age");
+    if (params.get("genre") && catalogState.scope.some(function(b){return b.genre===params.get("genre");})) catalogState.genre = params.get("genre");
     catalogState.savedOnly = params.get("view") === "saved";
     if (savedToggle) savedToggle.setAttribute("aria-pressed", String(catalogState.savedOnly));
 
@@ -317,7 +317,7 @@
     var sortValue = sort ? sort.value : "featured";
 
     var list = catalogState.scope.filter(function (book) {
-      var haystack = [book.title, book.author, book.genre, book.ageGroup, book.sourceName]
+      var haystack = [book.title, book.author, book.genre, book.ageGroup, book.sourceName, book.description]
         .join(" ").toLowerCase();
       return (!query || haystack.indexOf(query) !== -1) &&
         (selectedAge === "All" || book.ageGroup === selectedAge) &&
@@ -431,6 +431,9 @@
     })
     .then(function (data) {
       books = Array.isArray(data) ? data : [];
+      var validIds = new Set(books.map(bookId));
+      saved.forEach(function(id){ if(!validIds.has(id)) saved.delete(id); });
+      saveSaved();
       renderShelves();
       setupCatalog();
       refreshSaveButtons();
