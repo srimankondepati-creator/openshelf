@@ -2,12 +2,12 @@
 
 OpenShelf is a student founded digital library in Ashburn, Virginia. This GitHub Pages site is the main public site.
 
-It lists 1354 legally free books:
+It lists 1378 legally free books:
 
-- Kids: 304
-- Middle School: 340
-- Young Adult: 353
-- Adult: 357
+- Kids: 310
+- Middle School: 346
+- Young Adult: 359
+- Adult: 363
 
 OpenShelf is online only. It does not accept physical book donations. It is not a registered nonprofit.
 
@@ -18,7 +18,7 @@ OpenShelf is online only. It does not accept physical book donations. It is not 
 - Sorting by title, author, and publication year
 - Book detail modal with source, rights, license, and cover credit
 - My Shelf saved books using browser localStorage
-- Kids and Teens shelf with 997 books
+- Kids and Teens shelf with 1015 books
 - Responsive layout for phones, tablets, and computers
 
 My Shelf is saved only in the reader browser. There are no accounts, uploads, payments, or student profiles.
@@ -26,10 +26,10 @@ My Shelf is saved only in the reader browser. There are no accounts, uploads, pa
 ## Files
 
 - `index.html` home page
-- `catalog.html` full 1354 book catalog
+- `catalog.html` full 1378 book catalog
 - `kids.html` Kids, Middle School, and Young Adult catalog
 - `about.html`, `donate.html`, `contact.html`, `copyright.html`, `privacy.html`
-- `books.json` book data for all 1354 published books
+- `books.json` book data for all 1378 published books
 - `styles.css` site design
 - `app.js` search, filters, shelves, modal, and My Shelf
 
