@@ -82,7 +82,7 @@
 
   function card(book) {
     var listen = listenUrl(book);
-    var year = book.publicationYear ? " (" + esc(book.publicationYear) + ")" : "";
+    var year = book.publicationYear ? " (" + esc(book.publicationYear < 0 ? Math.abs(book.publicationYear) + " BCE" : book.publicationYear) + ")" : "";
     var genre = book.genre ? "<span>" + esc(book.genre) + "</span>" : "";
     var source = book.sourceName ? "<span>" + esc(book.sourceName) + "</span>" : "";
     var note = book.contentNote ? '<p class="content-note">' + esc(book.contentNote) + "</p>" : "";
@@ -189,7 +189,7 @@
     var dialog = ensureDialog();
     var listen = listenUrl(book);
     var isSaved = saved.has(bookId(book));
-    var year = book.publicationYear ? " · " + book.publicationYear : "";
+    var year = book.publicationYear ? " · " + (book.publicationYear < 0 ? Math.abs(book.publicationYear) + " BCE" : book.publicationYear) : "";
 
     dialog.innerHTML =
       '<div class="dialog-layout">' +
@@ -209,7 +209,7 @@
       fact("Genre", book.genre) +
       fact("Source", book.sourceName) +
       fact("Rights", book.rightsBasis) +
-      fact("License", book.licenseName) +
+      (book.licenseUrl ? "<div><dt>License</dt><dd><a href=\"" + esc(book.licenseUrl) + "\" target=\"_blank\" rel=\"noopener\">" + esc(book.licenseName || "View license") + "</a></dd></div>" : fact("License", book.licenseName)) +
       fact("Cover credit", book.coverSource) +
       fact("Edition", book.editionNote) +
       "</dl>" +
