@@ -14,7 +14,7 @@
   --teal:#0e7569;--teal-dark:#09584f;--gold:#c69a45;--line:#e3d7bd;
   --serif:Georgia,"Times New Roman",serif;
   --sans:Inter,ui-sans-system,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-  --bg:var(--cream);--surface:var(--paper);--text:var(--ink);--soft:#405463;--chip:#edf3ef;
+  --reader-scale:1;--bg:var(--cream);--surface:var(--paper);--text:var(--ink);--soft:#405463;--chip:#edf3ef;
 }
 body[data-theme="sepia"]{--bg:#f3e5c8;--surface:#fbf0d7;--text:#43331d;--soft:#6b5636;--muted:#7a6547;--line:#ddc69a;--chip:#efe0bd}
 body[data-theme="dark"]{--bg:#101820;--surface:#18232e;--text:#e8eef2;--soft:#c3d0da;--muted:#9fb0bd;--line:#2c3d4c;--chip:#223140;--navy:#dbe7ee}
@@ -41,7 +41,8 @@ button{cursor:pointer}
 .tool.primary:hover{background:var(--teal-dark)}
 .tool[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:#102f49}
 .tool-group{display:inline-flex;align-items:center;gap:4px}
-.tool-group .tool{padding:9px 13px}
+.tool-group .tool{padding:9px 13px;min-width:44px;font-size:1.25rem;line-height:1;font-weight:800}
+.tool-group .tool:disabled{opacity:.38;cursor:default}
 .font-size-label{font-size:.85rem;font-weight:800;color:var(--muted);min-width:44px;text-align:center}
 select.tool{appearance:none;-webkit-appearance:none;padding-right:30px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 18px) 55%,calc(100% - 12px) 55%;background-size:6px 6px;background-repeat:no-repeat}
 .bar-spacer{flex:1}
@@ -72,9 +73,57 @@ body[data-theme="dark"] .content-note{background:#2e2a18;color:#ecd28d;border-co
 .progress-saved{font-size:.88rem;color:var(--muted)}
 .progress-saved strong{color:var(--text)}
 
-/* Reading frame */
-.frame-shell{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 18px 45px rgba(16,47,73,.12);margin-bottom:14px}
-.frame-viewport{position:relative;height:min(82dvh,1100px);min-height:480px;overflow:hidden;background:#fff}
+
+/* Native book text (Standard Ebooks) and table of contents */
+.read-progress{position:fixed;top:0;left:0;height:4px;width:0;background:var(--gold);z-index:80;transition:width .15s linear}
+.toc-box{max-width:820px;margin:0 auto 18px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:6px 20px;box-shadow:0 10px 28px rgba(16,47,73,.07)}
+.toc-box summary{cursor:pointer;font-family:var(--serif);font-weight:700;font-size:1.08rem;padding:12px 0;color:var(--text)}
+.toc-box ol{margin:0 0 16px;padding-left:26px;columns:2;column-gap:36px}
+.toc-box li{margin:0 0 7px;break-inside:avoid}
+.toc-box li.toc-sub{margin-left:16px;font-size:.94rem}
+.toc-box a{text-decoration:none}
+.toc-box a:hover{text-decoration:underline}
+.native-shell{max-width:820px;margin:0 auto 14px;background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:0 18px 45px rgba(16,47,73,.12);padding:clamp(28px,6vw,64px) clamp(20px,7vw,72px)}
+.native-status{text-align:center;padding:36px 10px}
+.native-status h2{font-family:var(--serif);margin:0 0 8px;font-size:1.5rem}
+.native-status p{margin:0 auto 18px;color:var(--muted);max-width:480px}
+.book-text{max-width:760px;margin:0 auto;font-family:var(--serif);font-size:calc(1.125rem * var(--reader-scale));line-height:1.85;color:var(--text);overflow-wrap:break-word}
+.book-text section{margin:0 0 3.2em}
+.book-text p{margin:0;text-align:justify;hyphens:auto}
+.book-text p + p{text-indent:1.4em}
+.book-text h1,.book-text h2,.book-text h3,.book-text h4,.book-text h5,.book-text h6{font-family:var(--serif);text-align:center;line-height:1.3;color:var(--text);scroll-margin-top:96px}
+.book-text h1{font-size:1.9em;margin:1.6em 0 .8em}
+.book-text h2{font-size:1.45em;font-variant:small-caps;letter-spacing:.06em;margin:2.2em 0 1em}
+.book-text h3{font-size:1.18em;font-variant:small-caps;letter-spacing:.05em;margin:1.9em 0 .8em}
+.book-text h4,.book-text h5,.book-text h6{font-size:1em;margin:1.6em 0 .7em}
+.book-text hgroup{text-align:center;margin:0 0 1.6em}
+.book-text hgroup p{text-align:center;text-indent:0;font-variant:small-caps;letter-spacing:.05em;color:var(--soft)}
+.book-text section[epub\:type*="chapter"] > p:first-of-type::first-letter{font-size:3.1em;line-height:.85;float:left;padding:.04em .12em 0 0;font-weight:700;color:var(--teal-dark)}
+body[data-theme="dark"] .book-text section[epub\:type*="chapter"] > p:first-of-type::first-letter{color:#7fd1c4}
+.book-text blockquote{margin:1.4em 1.2em;padding-left:1em;border-left:3px solid var(--gold);color:var(--soft)}
+.book-text blockquote p{text-align:left}
+.book-text pre,.book-text .verse,.book-text [epub\:type~="z3998:verse"]{white-space:pre-wrap;font-family:var(--serif);line-height:1.7;margin:1.3em 0}
+.book-text pre p,.book-text .verse p{text-align:left;text-indent:0}
+.book-text ul,.book-text ol{margin:1em 0;padding-left:1.6em}
+.book-text li{margin:0 0 .45em}
+.book-text li p{text-align:left}
+.book-text img,.book-text svg{max-width:100%;height:auto;display:block;margin:1.6em auto;border-radius:6px}
+.book-text figure{margin:1.8em 0;text-align:center}
+.book-text figcaption{font-size:.86em;color:var(--muted);text-align:center;margin-top:.6em;line-height:1.5}
+.book-text table{display:block;overflow-x:auto;border-collapse:collapse;margin:1.5em 0;font-size:.92em;line-height:1.55}
+.book-text th,.book-text td{border:1px solid var(--line);padding:.45em .7em;text-align:left}
+.book-text hr{border:0;text-align:center;margin:2.4em 0}
+.book-text hr::after{content:"❦";color:var(--gold);font-size:1.25em}
+.book-text aside,.book-text .footnote,.book-text [epub\:type~="footnote"]{font-size:.88em;line-height:1.65;color:var(--soft)}
+.book-text a{color:var(--teal-dark)}
+body[data-theme="dark"] .book-text a{color:#7fd1c4}
+.book-text sup{font-size:.72em;line-height:0}
+.book-end{text-align:center;color:var(--muted);font-family:var(--serif);margin:2.6em 0 0}
+.book-end::before{content:"❦";display:block;color:var(--gold);font-size:1.4rem;margin-bottom:10px}
+
+/* Reading frame: centered narrow book column */
+.frame-shell{max-width:820px;margin-left:auto;margin-right:auto;position:relative;background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 18px 45px rgba(16,47,73,.12);margin-bottom:14px;padding:14px;background:var(--bg)}
+.frame-viewport{border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(16,47,73,.14);position:relative;height:min(82dvh,1100px);min-height:480px;overflow:hidden;background:#fff}
 body[data-theme="sepia"] .frame-viewport{background:#fbf0d7}
 body[data-theme="dark"] .frame-viewport{background:#111}
 #book-frame{position:absolute;top:0;left:0;border:0;background:#fff;transform-origin:0 0}
@@ -108,10 +157,15 @@ footer{border-top:1px solid var(--line);padding:22px 0 34px;color:var(--muted);f
   .frame-viewport{height:78dvh;min-height:420px}
   .frame-shell{border-radius:14px}
   .progress-row input[type="text"]{flex-basis:100%}
+  .toc-box ol{columns:1}
+  .native-shell{border-radius:14px}
+  .book-text p{text-align:left;hyphens:none}
+  .frame-shell{padding:8px}
 }
 </style>
 </head>
 <body data-theme="light">
+<div class="read-progress" id="read-progress" aria-hidden="true"></div>
 <a class="skip-link" href="#main">Skip to book</a>
 
 <header class="reader-bar">
@@ -121,9 +175,9 @@ footer{border-top:1px solid var(--line);padding:22px 0 34px;color:var(--muted);f
     <button class="tool" type="button" id="save-button" aria-pressed="false" hidden>☆ Save</button>
     <span class="bar-spacer"></span>
     <div class="tool-group reader-tools" role="group" aria-label="Text size">
-      <button class="tool" type="button" id="font-down" aria-label="Make text smaller">A−</button>
+      <button class="tool" type="button" id="font-down" aria-label="Make text smaller">−</button>
       <span class="font-size-label" id="font-size-label" aria-live="polite">100%</span>
-      <button class="tool" type="button" id="font-up" aria-label="Make text bigger">A+</button>
+      <button class="tool" type="button" id="font-up" aria-label="Make text bigger">+</button>
     </div>
     <label class="reader-tools"><span hidden>Reading theme</span>
       <select class="tool" id="theme-select" aria-label="Reading theme">
@@ -159,7 +213,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 34px;color:var(--muted);f
 
     <section class="progress-box" aria-labelledby="progress-heading">
       <h2 id="progress-heading">Your place in this book</h2>
-      <p>OpenShelf cannot see inside the book page, so mark your place here. It is saved only in this browser, no account needed.</p>
+      <p id="progress-help">OpenShelf cannot see inside the book page, so mark your place here. It is saved only in this browser, no account needed.</p>
       <div class="progress-row">
         <input type="text" id="progress-note" maxlength="140" placeholder="Chapter or page, like Chapter 4 or page 62" aria-label="Chapter or page where you stopped">
         <input type="range" id="progress-range" min="0" max="100" step="5" value="0" aria-label="How far through the book, in percent">
@@ -170,7 +224,24 @@ footer{border-top:1px solid var(--line);padding:22px 0 34px;color:var(--muted);f
       <p class="progress-saved" id="progress-saved" aria-live="polite"></p>
     </section>
 
-    <div class="frame-shell">
+
+    <details class="toc-box" id="toc-box" hidden>
+      <summary>Contents</summary>
+      <ol id="toc-list"></ol>
+    </details>
+
+    <div class="native-shell" id="native-shell" hidden>
+      <div class="native-status" id="native-status" role="status">
+        <div class="spinner" id="native-spinner" aria-hidden="true"></div>
+        <h2 id="native-status-title">Loading the book…</h2>
+        <p id="native-status-text">Setting the pages here on OpenShelf. Give it a few seconds on slow connections.</p>
+        <a class="big-open" id="native-open" href="catalog.html" target="_blank" rel="noopener" hidden>Open the book ↗</a>
+      </div>
+      <div class="book-text" id="book-text" hidden></div>
+      <p class="book-end" id="book-end" hidden>The end. Thanks for reading on OpenShelf.</p>
+    </div>
+
+    <div class="frame-shell" id="frame-shell">
       <div class="frame-viewport" id="frame-viewport">
         <iframe id="book-frame" title="Book text" loading="eager"
           sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
@@ -212,6 +283,28 @@ footer{border-top:1px solid var(--line);padding:22px 0 34px;color:var(--muted);f
   // Sources whose read page is a landing page or blocks embedding:
   // show the big open button instead of a blank frame.
   var NO_EMBED_HOSTS = ["standardebooks.org"]; // Standard Ebooks sends X-Frame-Options: sameorigin
+  var currentBook = null;
+  var nativeMode = false;
+  var progressControl = null;
+  var autoSaveTimer = null;
+  var scrollTicking = false;
+
+  function hostOf(url) {
+    try { return new URL(url, window.location.href).hostname.replace(/^www\./, ""); }
+    catch (e) { return ""; }
+  }
+  function isStandardEbooks(url) { return hostOf(url) === "standardebooks.org"; }
+  function standardTextUrl(book) {
+    var url = readUrl(book) || book.sourceUrl || "";
+    if (!isStandardEbooks(url)) return "";
+    try {
+      var parsed = new URL(url);
+      if (/\/text\/single-page\/?$/.test(parsed.pathname)) return parsed.href;
+      parsed.pathname = parsed.pathname.replace(/\/+$/, "") + "/text/single-page";
+      parsed.search = ""; parsed.hash = "";
+      return parsed.href;
+    } catch (e) { return ""; }
+  }
 
   function $(id) { return document.getElementById(id); }
   function esc(value) {
@@ -259,6 +352,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 34px;color:var(--muted);f
     document.body.setAttribute("data-theme", theme);
     $("theme-select").value = theme;
     var scale = FONT_STEPS[fontIndex];
+    document.documentElement.style.setProperty("--reader-scale", String(scale));
     $("font-size-label").textContent = Math.round(scale * 100) + "%";
     $("font-down").disabled = fontIndex === 0;
     $("font-up").disabled = fontIndex === FONT_STEPS.length - 1;
@@ -354,9 +448,11 @@ footer{border-top:1px solid var(--line);padding:22px 0 34px;color:var(--muted);f
     range.addEventListener("input", function () { pct.textContent = range.value + "%"; });
     $("progress-save").addEventListener("click", function () {
       var store = readJson(PROGRESS_KEY, {});
+      var previous = store[bookId(book)] || {};
       store[bookId(book)] = {
         note: note.value.trim().slice(0, 140),
         percent: Number(range.value) || 0,
+        scrollY: previous.scrollY || 0,
         title: book.title,
         updated: new Date().toISOString()
       };
@@ -368,16 +464,178 @@ footer{border-top:1px solid var(--line);padding:22px 0 34px;color:var(--muted);f
       delete store[bookId(book)];
       writeJson(PROGRESS_KEY, store);
       note.value = ""; range.value = 0; pct.textContent = "0%";
+      $("read-progress").style.width = "0";
       toast("Saved place cleared.");
       renderSaved();
     });
     renderSaved();
+    progressControl = {
+      entry: function () { return readJson(PROGRESS_KEY, {})[bookId(book)] || {}; },
+      setPercent: function (percent, save) {
+        var value = Math.max(0, Math.min(100, Math.round(percent)));
+        range.value = value;
+        pct.textContent = value + "%";
+        $("read-progress").style.width = value + "%";
+        if (!save) return;
+        var store = readJson(PROGRESS_KEY, {});
+        var previous = store[bookId(book)] || {};
+        store[bookId(book)] = {
+          note: previous.note || note.value.trim().slice(0, 140),
+          percent: value,
+          scrollY: Math.round(window.scrollY || 0),
+          title: book.title,
+          updated: new Date().toISOString()
+        };
+        writeJson(PROGRESS_KEY, store);
+        renderSaved();
+      }
+    };
+  }
+
+  function sanitizeBookHtml(html, baseUrl) {
+    var doc = new DOMParser().parseFromString(html, "text/html");
+    var root = doc.querySelector("main") || doc.body;
+    if (!root) throw new Error("No book text found.");
+    var dropTypes = ["titlepage", "halftitlepage", "imprint", "colophon", "copyright-page", "toc", "loi"];
+    root.querySelectorAll("script, style, iframe, object, embed, form, nav, header, footer, link, meta, title, base, button, input, select, textarea").forEach(function (node) { node.remove(); });
+    root.querySelectorAll("section, div, aside").forEach(function (node) {
+      var type = (node.getAttribute("epub:type") || "") + " " + (node.id || "");
+      var parts = type.toLowerCase().split(/[^a-z-]+/);
+      if (dropTypes.some(function (t) { return parts.indexOf(t) !== -1; })) node.remove();
+    });
+    root.querySelectorAll("*").forEach(function (node) {
+      Array.from(node.attributes || []).forEach(function (attr) {
+        var name = attr.name.toLowerCase();
+        if (name.indexOf("on") === 0 || name === "style" || name === "srcdoc" || name === "formaction") {
+          node.removeAttribute(attr.name);
+        }
+      });
+      if (node.tagName === "A") {
+        var href = node.getAttribute("href") || "";
+        if (/^\s*javascript:/i.test(href)) { node.removeAttribute("href"); return; }
+        if (href.charAt(0) === "#") { node.removeAttribute("target"); return; }
+        try {
+          var absolute = new URL(href, baseUrl);
+          var base = new URL(baseUrl);
+          if (absolute.origin === base.origin && absolute.pathname === base.pathname && absolute.hash) {
+            node.setAttribute("href", absolute.hash);
+            node.removeAttribute("target");
+          } else {
+            node.setAttribute("href", absolute.href);
+            node.setAttribute("target", "_blank");
+            node.setAttribute("rel", "noopener");
+          }
+        } catch (e) { node.removeAttribute("href"); }
+      }
+      if (node.tagName === "IMG") {
+        var src = node.getAttribute("src") || "";
+        if (/^\s*javascript:/i.test(src)) node.removeAttribute("src");
+        else if (src && src.indexOf("data:") !== 0) {
+          try { node.setAttribute("src", new URL(src, baseUrl).href); } catch (e) { node.removeAttribute("src"); }
+        }
+        var srcset = node.getAttribute("srcset") || "";
+        if (srcset.indexOf("data:") !== -1) node.removeAttribute("srcset");
+        else if (srcset) {
+          node.setAttribute("srcset", srcset.split(",").map(function (part) {
+            var bits = part.trim().split(/\s+/);
+            try { bits[0] = new URL(bits[0], baseUrl).href; } catch (e) { return ""; }
+            return bits.join(" ");
+          }).filter(Boolean).join(", "));
+        }
+        node.setAttribute("loading", "lazy");
+      }
+    });
+    return root.innerHTML;
+  }
+
+  function buildToc() {
+    var text = $("book-text"), list = $("toc-list"), box = $("toc-box");
+    var headings = Array.from(text.querySelectorAll("h2, h3")).filter(function (h) {
+      var label = h.textContent.trim().replace(/\s+/g, " ");
+      return label && !/^(table of contents|imprint|colophon)$/i.test(label);
+    }).slice(0, 300);
+    if (headings.length < 2) { box.hidden = true; return; }
+    var used = {};
+    text.querySelectorAll("[id]").forEach(function (node) { used[node.id] = true; });
+    list.innerHTML = headings.map(function (h, index) {
+      if (!h.id) {
+        var candidate = "reader-heading-" + (index + 1);
+        while (used[candidate]) candidate += "-x";
+        h.id = candidate;
+      }
+      used[h.id] = true;
+      var label = h.textContent.trim().replace(/\s+/g, " ");
+      return '<li' + (h.tagName === "H3" ? ' class="toc-sub"' : "") + '><a href="#' + esc(h.id) + '">' + esc(label) + "</a></li>";
+    }).join("");
+    box.hidden = false;
+  }
+
+  function onNativeScroll() {
+    if (!nativeMode || !progressControl || scrollTicking) return;
+    scrollTicking = true;
+    window.requestAnimationFrame(function () {
+      scrollTicking = false;
+      var text = $("book-text");
+      if (!text || text.hidden) return;
+      var rect = text.getBoundingClientRect();
+      if (!rect.height) return;
+      var percent = ((window.innerHeight * 0.55 - rect.top) / rect.height) * 100;
+      progressControl.setPercent(percent, false);
+      window.clearTimeout(autoSaveTimer);
+      autoSaveTimer = window.setTimeout(function () {
+        progressControl.setPercent(percent, true);
+      }, 900);
+    });
+  }
+  window.addEventListener("scroll", onNativeScroll, { passive: true });
+
+  function setupNative(book, textUrl) {
+    nativeMode = true;
+    $("frame-shell").hidden = true;
+    $("native-shell").hidden = false;
+    $("progress-help").textContent = "Your place saves as you scroll, only in this browser. No account needed. You can also add a chapter note below.";
+    $("frame-help-text").textContent = "Reading right here on OpenShelf, formatted as a book page. Use the minus and plus buttons for text size.";
+    var open = $("native-open");
+    open.href = readUrl(book) || textUrl;
+
+    fetch(textUrl, { cache: "force-cache" })
+      .then(function (response) {
+        if (!response.ok) throw new Error("Book text did not load.");
+        return response.text();
+      })
+      .then(function (html) {
+        var clean = sanitizeBookHtml(html, textUrl);
+        if (!clean || clean.replace(/<[^>]+>/g, "").trim().length < 200) throw new Error("Book text was empty.");
+        var text = $("book-text");
+        text.innerHTML = clean;
+        $("native-status").hidden = true;
+        text.hidden = false;
+        $("book-end").hidden = false;
+        buildToc();
+        applyPrefs();
+        var saved = progressControl ? progressControl.entry() : {};
+        if (saved.scrollY > 400 && (Number(saved.percent) || 0) < 98) {
+          window.setTimeout(function () {
+            window.scrollTo(0, saved.scrollY);
+            toast("Back to your saved place.");
+          }, 80);
+        } else if (saved.percent) {
+          $("read-progress").style.width = Math.min(100, Number(saved.percent)) + "%";
+        }
+      })
+      .catch(function () {
+        $("native-spinner").hidden = true;
+        $("native-status-title").textContent = "The book text did not load here.";
+        $("native-status-text").textContent = "The source may be slow or unavailable right now. Open the book directly instead. It is still free.";
+        open.hidden = false;
+        $("frame-help-text").textContent = "Your saved place and My Shelf stay on this page.";
+      });
   }
 
   function setupFrame(book) {
     var url = readUrl(book);
     var frame = $("book-frame"), status = $("frame-status");
-    ["open-original", "frame-open", "help-open"].forEach(function (id) {
+    ["open-original", "frame-open", "help-open", "native-open"].forEach(function (id) {
       var link = $(id);
       link.href = url || "catalog.html";
       if (id === "open-original") link.hidden = !url;
@@ -402,6 +660,8 @@ footer{border-top:1px solid var(--line);padding:22px 0 34px;color:var(--muted);f
       $("frame-open").hidden = true;
       return;
     }
+    var textUrl = standardTextUrl(book);
+    if (textUrl) { setupNative(book, textUrl); return; }
     if (!canEmbed(url)) {
       $("frame-spinner").hidden = true;
       $("frame-status-title").textContent = "This book opens on its source site.";
@@ -432,6 +692,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 34px;color:var(--muted);f
   }
 
   function renderBook(book) {
+    currentBook = book;
     document.title = book.title + " | OpenShelf Reader";
     $("state-box").hidden = true;
     $("reader").hidden = false;
