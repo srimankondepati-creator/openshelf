@@ -33,6 +33,12 @@
     return String(book.id || (book.title + "|" + book.author));
   }
 
+  function fold(value) {
+    return String(value == null ? "" : value).toLowerCase()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/['\u2019]/g, "");
+  }
+
   function readUrl(book) {
     return book.externalReadUrl || book.readFileUrl || book.sourceUrl || "#";
   }
@@ -80,20 +86,21 @@
     var genre = book.genre ? "<span>" + esc(book.genre) + "</span>" : "";
     var source = book.sourceName ? "<span>" + esc(book.sourceName) + "</span>" : "";
     var note = book.contentNote ? '<p class="content-note">' + esc(book.contentNote) + "</p>" : "";
-    var rights = [book.rightsBasis, book.licenseName].filter(Boolean).join(" · ");
+    var license = book.licenseName || "";
+    var rights = /^public domain/i.test(license)
+      ? (book.rightsBasis || license)
+      : [book.rightsBasis, license].filter(Boolean).join(" · ");
 
     return '<article class="card">' +
-      '<button class="cover-button" type="button" data-details-id="' + esc(bookId(book)) +
-      '" aria-label="View details for ' + esc(book.title) + '">' +
+      '<div class="cover-button" data-details-id="' + esc(bookId(book)) + '" aria-hidden="true">' +
       '<span class="age-badge">' + esc(book.ageGroup) + "</span>" +
-      (book.coverImageUrl ? '<img src="' + esc(book.coverImageUrl) + '" alt="' +
-        esc(book.coverAltText || ("Cover of " + book.title)) + '" loading="lazy">' : "") +
-      "</button>" +
+      (book.coverImageUrl ? '<img src="' + esc(book.coverImageUrl) + '" alt="" loading="lazy">' : "") +
+      "</div>" +
       '<div class="card-body">' +
       '<h3><button class="title-button" type="button" data-details-id="' + esc(bookId(book)) + '">' +
       esc(book.title) + "</button></h3>" +
       '<p class="author">' + esc(book.author) + year + "</p>" +
-      '<p class="meta">' + genre + source + "</p>" +
+      '<p class="meta"><span>' + esc(book.ageGroup) + "</span>" + genre + source + "</p>" +
       '<p class="description">' + esc(book.description) + "</p>" + note +
       '<p class="rights">' + esc(rights) + "</p>" +
       '<div class="card-actions">' +
@@ -135,7 +142,11 @@
     }
     saveSaved();
     refreshSaveButtons();
-    if (catalogState.savedOnly) renderCatalog();
+    if (catalogState.savedOnly) {
+      renderCatalog();
+      var toggle = document.querySelector("#saved-toggle");
+      if (toggle && document.activeElement === document.body) toggle.focus();
+    }
     updateDialogSaveButton(book);
   }
 
@@ -149,6 +160,9 @@
     document.body.appendChild(dialog);
     dialog.addEventListener("click", function (event) {
       if (event.target === dialog) dialog.close();
+    });
+    dialog.addEventListener("close", function () {
+      if (lastOpener && document.contains(lastOpener)) lastOpener.focus();
     });
     return dialog;
   }
@@ -166,9 +180,12 @@
     button.setAttribute("aria-pressed", String(isSaved));
   }
 
-  function openDetails(id) {
+  var lastOpener = null;
+
+  function openDetails(id, opener) {
     var book = findBook(id);
     if (!book) return;
+    lastOpener = opener || document.activeElement;
     var dialog = ensureDialog();
     var listen = listenUrl(book);
     var isSaved = saved.has(bookId(book));
@@ -194,6 +211,7 @@
       fact("Rights", book.rightsBasis) +
       fact("License", book.licenseName) +
       fact("Cover credit", book.coverSource) +
+      fact("Edition", book.editionNote) +
       "</dl>" +
       '<div class="dialog-actions">' +
       '<a class="button navy" href="' + esc(readUrl(book)) + '" target="_blank" rel="noopener">Read book</a>' +
@@ -288,7 +306,7 @@
     });
     var genres = Object.keys(counts).sort(function (a, b) {
       return counts[b] - counts[a] || a.localeCompare(b);
-    }).slice(0, 12);
+    });
 
     holder.innerHTML = ["All"].concat(genres).map(function (genre) {
       var active = catalogState.genre === genre;
@@ -306,29 +324,40 @@
     });
   }
 
+  function titleKey(book) {
+    return fold(book.title).replace(/^(the|a|an) /, "");
+  }
+
+  function authorKey(book) {
+    var name = String(book.author || "").split(",")[0].trim();
+    var parts = name.split(/\s+/);
+    return fold(parts[parts.length - 1] + " " + name);
+  }
+
   function renderCatalog() {
     var grid = document.querySelector("#books");
     if (!grid) return;
     var search = document.querySelector("#search");
     var age = document.querySelector("#age");
     var sort = document.querySelector("#sort");
-    var query = (search ? search.value : "").trim().toLowerCase();
+    var query = fold(search ? search.value : "").trim();
+    var words = query.split(/\s+/).filter(Boolean);
     var selectedAge = age ? age.value : "All";
     var sortValue = sort ? sort.value : "featured";
 
     var list = catalogState.scope.filter(function (book) {
-      var haystack = [book.title, book.author, book.genre, book.ageGroup, book.sourceName, book.description]
-        .join(" ").toLowerCase();
-      return (!query || haystack.indexOf(query) !== -1) &&
+      var haystack = fold([book.title, book.author, book.genre, book.ageGroup, book.sourceName, book.description]
+        .join(" "));
+      return words.every(function (word) { return haystack.indexOf(word) !== -1; }) &&
         (selectedAge === "All" || book.ageGroup === selectedAge) &&
         (catalogState.genre === "All" || book.genre === catalogState.genre) &&
         (!catalogState.savedOnly || saved.has(bookId(book)));
     });
 
     if (sortValue === "title") {
-      list.sort(function (a, b) { return a.title.localeCompare(b.title); });
+      list.sort(function (a, b) { return titleKey(a).localeCompare(titleKey(b)); });
     } else if (sortValue === "author") {
-      list.sort(function (a, b) { return a.author.localeCompare(b.author); });
+      list.sort(function (a, b) { return authorKey(a).localeCompare(authorKey(b)); });
     } else if (sortValue === "newest") {
       list.sort(function (a, b) { return (b.publicationYear || 0) - (a.publicationYear || 0); });
     } else if (sortValue === "oldest") {
@@ -345,7 +374,9 @@
       grid.innerHTML = '<div class="empty"><h3>No books match yet.</h3><p>' +
         (catalogState.savedOnly && saved.size === 0
           ? "Tap the star on any book to save it here in this browser."
-          : "Try a shorter search or clear the filters.") +
+          : catalogState.savedOnly && !query && selectedAge === "All" && catalogState.genre === "All"
+            ? "Your saved books are on another shelf. Open the full catalog and tap My Shelf to see them all."
+            : "Try a shorter search or clear the filters.") +
         '</p><button class="button" type="button" id="empty-clear">Clear filters</button></div>';
       var emptyClear = document.querySelector("#empty-clear");
       if (emptyClear) {
@@ -391,6 +422,19 @@
         button.setAttribute("aria-expanded", "false");
       });
     });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && nav.classList.contains("open")) {
+        nav.classList.remove("open");
+        button.setAttribute("aria-expanded", "false");
+        button.focus();
+      }
+    });
+    document.addEventListener("click", function (event) {
+      if (nav.classList.contains("open") && !event.target.closest(".site-header")) {
+        nav.classList.remove("open");
+        button.setAttribute("aria-expanded", "false");
+      }
+    });
   }
 
   function setupReveal() {
@@ -417,14 +461,14 @@
       return;
     }
     var details = event.target.closest("[data-details-id]");
-    if (details) openDetails(details.getAttribute("data-details-id"));
+    if (details) openDetails(details.getAttribute("data-details-id"), details);
   });
 
   setupMenu();
   setupReveal();
   updateSavedCounts();
 
-  fetch("books.json")
+  fetch("books.json", { cache: "no-cache" })
     .then(function (response) {
       if (!response.ok) throw new Error("Book list did not load.");
       return response.json();
